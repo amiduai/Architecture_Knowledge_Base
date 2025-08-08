@@ -1,0 +1,182 @@
+%% 实体关系图模板
+%% 用于展示数据库表结构和实体关系
+
+erDiagram
+    %% 用户相关实体
+    USER {
+        bigint user_id PK "用户ID"
+        varchar email UK "邮箱地址"
+        varchar username UK "用户名"
+        varchar password_hash "密码哈希"
+        varchar phone "手机号码"
+        varchar real_name "真实姓名"
+        varchar avatar_url "头像URL"
+        tinyint status "用户状态：1-正常，2-禁用"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    USER_PROFILE {
+        bigint profile_id PK "档案ID"
+        bigint user_id FK "用户ID"
+        date birth_date "出生日期"
+        tinyint gender "性别：1-男，2-女"
+        varchar location "所在地区"
+        text bio "个人简介"
+        json preferences "用户偏好设置"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    %% 商品相关实体
+    CATEGORY {
+        int category_id PK "分类ID"
+        varchar name "分类名称"
+        varchar code "分类编码"
+        int parent_id "父分类ID"
+        int sort_order "排序顺序"
+        tinyint status "状态：1-启用，0-禁用"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    PRODUCT {
+        bigint product_id PK "商品ID"
+        varchar name "商品名称"
+        varchar sku "商品SKU"
+        int category_id FK "分类ID"
+        decimal price "商品价格"
+        decimal cost_price "成本价格"
+        int stock_quantity "库存数量"
+        text description "商品描述"
+        json images "商品图片"
+        json attributes "商品属性"
+        tinyint status "状态：1-上架，2-下架"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    %% 订单相关实体
+    ORDER {
+        bigint order_id PK "订单ID"
+        varchar order_no UK "订单编号"
+        bigint user_id FK "用户ID"
+        decimal total_amount "总金额"
+        decimal discount_amount "折扣金额"
+        decimal final_amount "实付金额"
+        tinyint status "订单状态"
+        tinyint payment_status "支付状态"
+        tinyint shipping_status "发货状态"
+        json shipping_address "收货地址"
+        datetime order_time "下单时间"
+        datetime payment_time "支付时间"
+        datetime shipping_time "发货时间"
+        datetime completed_time "完成时间"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    ORDER_ITEM {
+        bigint item_id PK "订单项ID"
+        bigint order_id FK "订单ID"
+        bigint product_id FK "商品ID"
+        varchar product_name "商品名称"
+        varchar product_sku "商品SKU"
+        decimal unit_price "单价"
+        int quantity "数量"
+        decimal total_price "小计"
+        json product_snapshot "商品快照"
+        datetime created_at "创建时间"
+    }
+    
+    %% 支付相关实体
+    PAYMENT {
+        bigint payment_id PK "支付ID"
+        varchar payment_no UK "支付单号"
+        bigint order_id FK "订单ID"
+        decimal amount "支付金额"
+        varchar payment_method "支付方式"
+        varchar payment_channel "支付渠道"
+        varchar transaction_id "交易流水号"
+        tinyint status "支付状态"
+        datetime payment_time "支付时间"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    %% 购物车相关实体
+    CART {
+        bigint cart_id PK "购物车ID"
+        bigint user_id FK "用户ID"
+        bigint product_id FK "商品ID"
+        int quantity "数量"
+        datetime added_time "添加时间"
+        datetime updated_time "更新时间"
+    }
+    
+    %% 地址相关实体
+    ADDRESS {
+        bigint address_id PK "地址ID"
+        bigint user_id FK "用户ID"
+        varchar receiver_name "收货人姓名"
+        varchar receiver_phone "收货人电话"
+        varchar province "省份"
+        varchar city "城市"
+        varchar district "区县"
+        varchar detail_address "详细地址"
+        varchar postal_code "邮政编码"
+        tinyint is_default "是否默认地址"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    %% 优惠券相关实体
+    COUPON {
+        bigint coupon_id PK "优惠券ID"
+        varchar name "优惠券名称"
+        varchar code "优惠券代码"
+        tinyint type "类型：1-满减，2-折扣，3-固定金额"
+        decimal condition_amount "使用条件金额"
+        decimal discount_amount "优惠金额"
+        decimal discount_rate "折扣率"
+        datetime start_time "开始时间"
+        datetime end_time "结束时间"
+        int total_quantity "总发放数量"
+        int used_quantity "已使用数量"
+        tinyint status "状态：1-有效，0-无效"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+    
+    USER_COUPON {
+        bigint user_coupon_id PK "用户优惠券ID"
+        bigint user_id FK "用户ID"
+        bigint coupon_id FK "优惠券ID"
+        bigint order_id FK "使用订单ID"
+        tinyint status "状态：1-未使用，2-已使用，3-已过期"
+        datetime received_time "领取时间"
+        datetime used_time "使用时间"
+        datetime created_at "创建时间"
+    }
+    
+    %% 实体关系定义
+    %% 用户相关关系
+    USER ||--|| USER_PROFILE : "拥有"
+    USER ||--o{ ORDER : "下单"
+    USER ||--o{ CART : "购物车"
+    USER ||--o{ ADDRESS : "收货地址"
+    USER ||--o{ USER_COUPON : "持有优惠券"
+    
+    %% 商品相关关系
+    CATEGORY ||--o{ CATEGORY : "父子分类"
+    CATEGORY ||--o{ PRODUCT : "包含商品"
+    PRODUCT ||--o{ ORDER_ITEM : "被购买"
+    PRODUCT ||--o{ CART : "被添加到购物车"
+    
+    %% 订单相关关系
+    ORDER ||--o{ ORDER_ITEM : "包含商品"
+    ORDER ||--o{ PAYMENT : "支付记录"
+    ORDER ||--o| USER_COUPON : "使用优惠券"
+    
+    %% 优惠券关系
+    COUPON ||--o{ USER_COUPON : "被用户持有"

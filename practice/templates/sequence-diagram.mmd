@@ -1,0 +1,95 @@
+%% 时序图模板
+%% 用于展示系统间或组件间的交互流程
+
+sequenceDiagram
+    %% 参与者定义
+    participant U as 用户
+    participant F as 前端应用
+    participant G as API网关
+    participant A as 认证服务
+    participant B as 业务服务
+    participant D as 数据服务
+    participant DB as 数据库
+    participant MQ as 消息队列
+    participant E as 外部系统
+    
+    %% 用户操作流程
+    Note over U,E: 用户登录流程
+    U->>F: 1. 输入用户名密码
+    F->>G: 2. POST /auth/login
+    G->>A: 3. 验证用户凭证
+    
+    alt 验证成功
+        A->>DB: 4. 查询用户信息
+        DB-->>A: 5. 返回用户数据
+        A-->>G: 6. 返回访问令牌
+        G-->>F: 7. 返回登录成功
+        F-->>U: 8. 跳转到主页
+    else 验证失败
+        A-->>G: 4. 返回错误信息
+        G-->>F: 5. 返回登录失败
+        F-->>U: 6. 显示错误提示
+    end
+    
+    %% 业务操作流程
+    Note over U,E: 核心业务流程
+    U->>F: 9. 执行业务操作
+    F->>G: 10. POST /api/business
+    
+    %% 认证检查
+    G->>A: 11. 验证访问令牌
+    A-->>G: 12. 令牌有效
+    
+    %% 业务处理
+    G->>B: 13. 调用业务服务
+    B->>D: 14. 请求数据服务
+    D->>DB: 15. 查询业务数据
+    DB-->>D: 16. 返回查询结果
+    D-->>B: 17. 返回处理数据
+    
+    %% 外部系统调用
+    opt 需要外部系统
+        B->>E: 18. 调用外部API
+        E-->>B: 19. 返回外部数据
+    end
+    
+    %% 消息发布
+    B->>MQ: 20. 发布业务事件
+    Note over MQ: 异步消息处理
+    
+    %% 响应返回
+    B-->>G: 21. 返回业务结果
+    G-->>F: 22. 返回API响应
+    F-->>U: 23. 显示操作结果
+    
+    %% 错误处理
+    Note over U,E: 异常处理流程
+    alt 业务异常
+        B->>B: 业务逻辑验证失败
+        B-->>G: 返回业务错误
+        G-->>F: 返回错误响应
+        F-->>U: 显示业务错误
+    else 系统异常
+        B->>B: 系统内部错误
+        B->>LOG as 日志系统: 记录错误日志
+        B-->>G: 返回系统错误
+        G-->>F: 返回通用错误
+        F-->>U: 显示系统异常
+    end
+    
+    %% 监控埋点
+    Note over G,B: 监控和追踪
+    G->>MONITOR as 监控系统: 记录API调用
+    B->>MONITOR: 记录业务指标
+    D->>MONITOR: 记录数据库性能
+    
+    %% 缓存处理
+    Note over D,DB: 缓存策略
+    alt 缓存命中
+        D->>CACHE as 缓存: 查询缓存
+        CACHE-->>D: 返回缓存数据
+    else 缓存未命中
+        D->>DB: 查询数据库
+        DB-->>D: 返回数据
+        D->>CACHE: 更新缓存
+    end

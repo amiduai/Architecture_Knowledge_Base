@@ -1,0 +1,117 @@
+%% 系统架构图模板
+%% 用于展示系统的整体架构和主要组件
+
+graph TB
+    %% 用户层
+    subgraph "用户层"
+        U1[Web用户]
+        U2[移动用户]
+        U3[管理员]
+    end
+    
+    %% 接入层
+    subgraph "接入层"
+        LB[负载均衡器<br/>Nginx/HAProxy]
+        CDN[CDN<br/>内容分发网络]
+        WAF[Web应用防火墙]
+    end
+    
+    %% 应用层
+    subgraph "应用层"
+        WEB[Web应用<br/>React/Vue]
+        API[API网关<br/>Kong/Zuul]
+        APP[移动应用<br/>React Native/Flutter]
+    end
+    
+    %% 服务层
+    subgraph "微服务层"
+        MS1[用户服务<br/>Node.js]
+        MS2[业务服务<br/>Java]
+        MS3[数据服务<br/>Python]
+        MS4[通知服务<br/>Go]
+    end
+    
+    %% 数据层
+    subgraph "数据层"
+        DB1[(主数据库<br/>PostgreSQL)]
+        DB2[(缓存<br/>Redis)]
+        DB3[(搜索引擎<br/>Elasticsearch)]
+        DB4[(文件存储<br/>MinIO/S3)]
+    end
+    
+    %% 基础设施层
+    subgraph "基础设施"
+        MQ[消息队列<br/>RabbitMQ/Kafka]
+        MONITOR[监控<br/>Prometheus]
+        LOG[日志<br/>ELK Stack]
+        CONFIG[配置中心<br/>Consul/Apollo]
+    end
+    
+    %% 外部系统
+    subgraph "外部系统"
+        PAY[支付系统]
+        SMS[短信服务]
+        EMAIL[邮件服务]
+        THIRD[第三方API]
+    end
+    
+    %% 连接关系
+    U1 --> CDN
+    U2 --> CDN
+    U3 --> LB
+    CDN --> WAF
+    WAF --> LB
+    LB --> WEB
+    LB --> API
+    
+    WEB --> API
+    APP --> API
+    
+    API --> MS1
+    API --> MS2
+    API --> MS3
+    API --> MS4
+    
+    MS1 --> DB1
+    MS1 --> DB2
+    MS2 --> DB1
+    MS2 --> DB3
+    MS3 --> DB1
+    MS3 --> DB4
+    MS4 --> MQ
+    
+    MS1 --> PAY
+    MS4 --> SMS
+    MS4 --> EMAIL
+    MS2 --> THIRD
+    
+    %% 监控连接
+    MS1 -.-> MONITOR
+    MS2 -.-> MONITOR
+    MS3 -.-> MONITOR
+    MS4 -.-> MONITOR
+    
+    MS1 -.-> LOG
+    MS2 -.-> LOG
+    MS3 -.-> LOG
+    MS4 -.-> LOG
+    
+    MS1 -.-> CONFIG
+    MS2 -.-> CONFIG
+    MS3 -.-> CONFIG
+    MS4 -.-> CONFIG
+    
+    %% 样式定义
+    classDef userLayer fill:#e3f2fd
+    classDef appLayer fill:#e8f5e8
+    classDef serviceLayer fill:#fff3e0
+    classDef dataLayer fill:#fce4ec
+    classDef infraLayer fill:#f3e5f5
+    classDef externalLayer fill:#e0f2f1
+    
+    class U1,U2,U3 userLayer
+    class WEB,API,APP,LB,CDN,WAF appLayer
+    class MS1,MS2,MS3,MS4 serviceLayer
+    class DB1,DB2,DB3,DB4 dataLayer
+    class MQ,MONITOR,LOG,CONFIG infraLayer
+    class PAY,SMS,EMAIL,THIRD externalLayer

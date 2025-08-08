@@ -1,0 +1,214 @@
+%% 部署图模板
+%% 用于展示系统在生产环境中的部署架构
+
+graph TB
+    %% 网络层
+    subgraph "Internet"
+        INTERNET[互联网用户]
+    end
+    
+    subgraph "CDN网络"
+        CDN1[CDN节点1<br/>北京]
+        CDN2[CDN节点2<br/>上海]
+        CDN3[CDN节点3<br/>广州]
+    end
+    
+    %% DMZ区域
+    subgraph "DMZ区域"
+        LB1[负载均衡器1<br/>Nginx + Keepalived<br/>192.168.1.10]
+        LB2[负载均衡器2<br/>Nginx + Keepalived<br/>192.168.1.11]
+        WAF[Web应用防火墙<br/>ModSecurity<br/>192.168.1.5]
+    end
+    
+    %% Web层
+    subgraph "Web服务器集群"
+        WEB1[Web服务器1<br/>Nginx + Node.js<br/>192.168.2.10<br/>CPU: 4核, RAM: 8GB]
+        WEB2[Web服务器2<br/>Nginx + Node.js<br/>192.168.2.11<br/>CPU: 4核, RAM: 8GB]
+        WEB3[Web服务器3<br/>Nginx + Node.js<br/>192.168.2.12<br/>CPU: 4核, RAM: 8GB]
+    end
+    
+    %% 应用层
+    subgraph "应用服务器集群"
+        APP1[应用服务器1<br/>Docker + K8s<br/>192.168.3.10<br/>CPU: 8核, RAM: 16GB]
+        APP2[应用服务器2<br/>Docker + K8s<br/>192.168.3.11<br/>CPU: 8核, RAM: 16GB]
+        APP3[应用服务器3<br/>Docker + K8s<br/>192.168.3.12<br/>CPU: 8核, RAM: 16GB]
+    end
+    
+    %% 微服务容器
+    subgraph "Kubernetes集群"
+        subgraph "用户服务Pod"
+            USER_POD1[用户服务实例1<br/>user-service:v1.2.3]
+            USER_POD2[用户服务实例2<br/>user-service:v1.2.3]
+        end
+        
+        subgraph "订单服务Pod"
+            ORDER_POD1[订单服务实例1<br/>order-service:v2.1.0]
+            ORDER_POD2[订单服务实例2<br/>order-service:v2.1.0]
+        end
+        
+        subgraph "商品服务Pod"
+            PRODUCT_POD1[商品服务实例1<br/>product-service:v1.5.2]
+            PRODUCT_POD2[商品服务实例2<br/>product-service:v1.5.2]
+        end
+    end
+    
+    %% 数据层
+    subgraph "数据库集群"
+        subgraph "主数据库"
+            DB_MASTER[PostgreSQL主库<br/>192.168.4.10<br/>CPU: 16核, RAM: 64GB<br/>SSD: 2TB]
+        end
+        
+        subgraph "从数据库"
+            DB_SLAVE1[PostgreSQL从库1<br/>192.168.4.11<br/>CPU: 16核, RAM: 64GB<br/>SSD: 2TB]
+            DB_SLAVE2[PostgreSQL从库2<br/>192.168.4.12<br/>CPU: 16核, RAM: 64GB<br/>SSD: 2TB]
+        end
+        
+        subgraph "缓存集群"
+            REDIS1[Redis主节点<br/>192.168.4.20<br/>RAM: 32GB]
+            REDIS2[Redis从节点<br/>192.168.4.21<br/>RAM: 32GB]
+            REDIS3[Redis哨兵<br/>192.168.4.22<br/>RAM: 8GB]
+        end
+    end
+    
+    %% 存储层
+    subgraph "存储系统"
+        STORAGE1[分布式存储1<br/>MinIO<br/>192.168.5.10<br/>SSD: 10TB]
+        STORAGE2[分布式存储2<br/>MinIO<br/>192.168.5.11<br/>SSD: 10TB]
+        STORAGE3[分布式存储3<br/>MinIO<br/>192.168.5.12<br/>SSD: 10TB]
+    end
+    
+    %% 中间件层
+    subgraph "消息中间件"
+        MQ1[RabbitMQ节点1<br/>192.168.6.10<br/>RAM: 16GB]
+        MQ2[RabbitMQ节点2<br/>192.168.6.11<br/>RAM: 16GB]
+        MQ3[RabbitMQ节点3<br/>192.168.6.12<br/>RAM: 16GB]
+    end
+    
+    subgraph "搜索引擎集群"
+        ES1[Elasticsearch节点1<br/>192.168.6.20<br/>CPU: 8核, RAM: 32GB]
+        ES2[Elasticsearch节点2<br/>192.168.6.21<br/>CPU: 8核, RAM: 32GB]
+        ES3[Elasticsearch节点3<br/>192.168.6.22<br/>CPU: 8核, RAM: 32GB]
+    end
+    
+    %% 监控系统
+    subgraph "监控运维"
+        PROMETHEUS[Prometheus<br/>192.168.7.10<br/>监控数据收集]
+        GRAFANA[Grafana<br/>192.168.7.11<br/>监控数据展示]
+        ELK_E[Elasticsearch<br/>192.168.7.20<br/>日志存储]
+        ELK_L[Logstash<br/>192.168.7.21<br/>日志处理]
+        ELK_K[Kibana<br/>192.168.7.22<br/>日志展示]
+        ALERT[AlertManager<br/>192.168.7.30<br/>告警管理]
+    end
+    
+    %% 外部系统
+    subgraph "外部服务"
+        PAYMENT_EXT[支付网关<br/>第三方支付]
+        SMS_EXT[短信服务<br/>阿里云SMS]
+        EMAIL_EXT[邮件服务<br/>SendGrid]
+        OSS_EXT[对象存储<br/>阿里云OSS]
+    end
+    
+    %% 网络连接
+    INTERNET --> CDN1
+    INTERNET --> CDN2
+    INTERNET --> CDN3
+    
+    CDN1 --> WAF
+    CDN2 --> WAF
+    CDN3 --> WAF
+    
+    WAF --> LB1
+    WAF --> LB2
+    
+    LB1 --> WEB1
+    LB1 --> WEB2
+    LB2 --> WEB2
+    LB2 --> WEB3
+    
+    WEB1 --> APP1
+    WEB2 --> APP2
+    WEB3 --> APP3
+    
+    APP1 --> USER_POD1
+    APP1 --> ORDER_POD1
+    APP2 --> USER_POD2
+    APP2 --> PRODUCT_POD1
+    APP3 --> ORDER_POD2
+    APP3 --> PRODUCT_POD2
+    
+    %% 数据库连接
+    USER_POD1 --> DB_MASTER
+    USER_POD2 --> DB_SLAVE1
+    ORDER_POD1 --> DB_MASTER
+    ORDER_POD2 --> DB_SLAVE2
+    PRODUCT_POD1 --> DB_SLAVE1
+    PRODUCT_POD2 --> DB_SLAVE2
+    
+    %% 主从复制
+    DB_MASTER -.-> DB_SLAVE1
+    DB_MASTER -.-> DB_SLAVE2
+    
+    %% 缓存连接
+    USER_POD1 --> REDIS1
+    USER_POD2 --> REDIS1
+    ORDER_POD1 --> REDIS1
+    ORDER_POD2 --> REDIS1
+    REDIS1 -.-> REDIS2
+    REDIS3 -.-> REDIS1
+    REDIS3 -.-> REDIS2
+    
+    %% 消息队列连接
+    ORDER_POD1 --> MQ1
+    ORDER_POD2 --> MQ2
+    USER_POD1 --> MQ1
+    USER_POD2 --> MQ3
+    
+    %% 搜索引擎连接
+    PRODUCT_POD1 --> ES1
+    PRODUCT_POD2 --> ES2
+    
+    %% 文件存储连接
+    USER_POD1 --> STORAGE1
+    PRODUCT_POD1 --> STORAGE2
+    
+    %% 外部服务连接
+    ORDER_POD1 --> PAYMENT_EXT
+    ORDER_POD2 --> PAYMENT_EXT
+    USER_POD1 --> SMS_EXT
+    USER_POD2 --> EMAIL_EXT
+    PRODUCT_POD1 --> OSS_EXT
+    
+    %% 监控连接
+    APP1 -.-> PROMETHEUS
+    APP2 -.-> PROMETHEUS
+    APP3 -.-> PROMETHEUS
+    DB_MASTER -.-> PROMETHEUS
+    REDIS1 -.-> PROMETHEUS
+    
+    PROMETHEUS --> GRAFANA
+    PROMETHEUS --> ALERT
+    
+    APP1 -.-> ELK_L
+    APP2 -.-> ELK_L
+    APP3 -.-> ELK_L
+    ELK_L --> ELK_E
+    ELK_E --> ELK_K
+    
+    %% 样式定义
+    classDef networkLayer fill:#e3f2fd
+    classDef webLayer fill:#e8f5e8  
+    classDef appLayer fill:#fff3e0
+    classDef dataLayer fill:#fce4ec
+    classDef storageLayer fill:#f3e5f5
+    classDef middlewareLayer fill:#e0f2f1
+    classDef monitorLayer fill:#fff8e1
+    classDef externalLayer fill:#efebe9
+    
+    class CDN1,CDN2,CDN3,LB1,LB2,WAF networkLayer
+    class WEB1,WEB2,WEB3 webLayer
+    class APP1,APP2,APP3,USER_POD1,USER_POD2,ORDER_POD1,ORDER_POD2,PRODUCT_POD1,PRODUCT_POD2 appLayer
+    class DB_MASTER,DB_SLAVE1,DB_SLAVE2,REDIS1,REDIS2,REDIS3 dataLayer
+    class STORAGE1,STORAGE2,STORAGE3 storageLayer
+    class MQ1,MQ2,MQ3,ES1,ES2,ES3 middlewareLayer
+    class PROMETHEUS,GRAFANA,ELK_E,ELK_L,ELK_K,ALERT monitorLayer
+    class PAYMENT_EXT,SMS_EXT,EMAIL_EXT,OSS_EXT externalLayer

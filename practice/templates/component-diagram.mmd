@@ -1,0 +1,101 @@
+%% 组件图模板
+%% 用于展示单个服务或应用内部的组件结构
+
+graph TB
+    %% 外部接口
+    subgraph "外部接口"
+        HTTP[HTTP API]
+        GRPC[gRPC接口]
+        MQ_IN[消息输入]
+    end
+    
+    %% 控制层
+    subgraph "控制层 (Controller Layer)"
+        REST[REST控制器]
+        GRAPHQL[GraphQL控制器]
+        EVENT[事件监听器]
+    end
+    
+    %% 应用层
+    subgraph "应用层 (Application Layer)"
+        SERVICE[应用服务]
+        WORKFLOW[工作流引擎]
+        VALIDATE[数据验证器]
+        MAPPER[数据映射器]
+    end
+    
+    %% 领域层
+    subgraph "领域层 (Domain Layer)"
+        ENTITY[实体对象]
+        VALUEOBJ[值对象]
+        DOMAIN_SERVICE[领域服务]
+        REPOSITORY_INTERFACE[仓储接口]
+        EVENT_DOMAIN[领域事件]
+    end
+    
+    %% 基础设施层
+    subgraph "基础设施层 (Infrastructure Layer)"
+        REPOSITORY_IMPL[仓储实现]
+        DB_ACCESS[数据访问对象]
+        MESSAGE[消息发布器]
+        CACHE[缓存管理器]
+        CONFIG[配置管理器]
+        LOG[日志记录器]
+    end
+    
+    %% 外部依赖
+    subgraph "外部依赖"
+        DATABASE[(数据库)]
+        REDIS[(缓存)]
+        MQ_OUT[消息队列]
+        EXTERNAL_API[外部API]
+    end
+    
+    %% 连接关系
+    HTTP --> REST
+    GRPC --> GRAPHQL
+    MQ_IN --> EVENT
+    
+    REST --> SERVICE
+    GRAPHQL --> SERVICE
+    EVENT --> WORKFLOW
+    
+    SERVICE --> VALIDATE
+    SERVICE --> MAPPER
+    SERVICE --> DOMAIN_SERVICE
+    WORKFLOW --> ENTITY
+    
+    DOMAIN_SERVICE --> ENTITY
+    DOMAIN_SERVICE --> VALUEOBJ
+    DOMAIN_SERVICE --> REPOSITORY_INTERFACE
+    ENTITY --> EVENT_DOMAIN
+    
+    REPOSITORY_INTERFACE -.-> REPOSITORY_IMPL
+    REPOSITORY_IMPL --> DB_ACCESS
+    
+    SERVICE --> MESSAGE
+    SERVICE --> CACHE
+    SERVICE --> CONFIG
+    
+    DB_ACCESS --> DATABASE
+    CACHE --> REDIS
+    MESSAGE --> MQ_OUT
+    SERVICE --> EXTERNAL_API
+    
+    %% 日志连接
+    REST -.-> LOG
+    SERVICE -.-> LOG
+    REPOSITORY_IMPL -.-> LOG
+    
+    %% 样式定义
+    classDef controllerLayer fill:#e3f2fd
+    classDef applicationLayer fill:#e8f5e8
+    classDef domainLayer fill:#fff3e0
+    classDef infrastructureLayer fill:#fce4ec
+    classDef externalLayer fill:#f3e5f5
+    
+    class REST,GRAPHQL,EVENT controllerLayer
+    class SERVICE,WORKFLOW,VALIDATE,MAPPER applicationLayer
+    class ENTITY,VALUEOBJ,DOMAIN_SERVICE,REPOSITORY_INTERFACE,EVENT_DOMAIN domainLayer
+    class REPOSITORY_IMPL,DB_ACCESS,MESSAGE,CACHE,CONFIG,LOG infrastructureLayer
+    class DATABASE,REDIS,MQ_OUT,EXTERNAL_API externalLayer

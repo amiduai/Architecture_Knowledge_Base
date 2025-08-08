@@ -37,8 +37,15 @@ classDiagram
         +updatePrice()
     }
     
+    class OrderItem {
+        -quantity: Integer
+        -unitPrice: Number
+        +getSubtotal()
+    }
+    
     User ||--o{ Order : places
-    Order }o--o{ Product : contains
+    Order ||--o{ OrderItem : contains
+    Product ||--o{ OrderItem : references
 ```
 
 **关键要素**:
