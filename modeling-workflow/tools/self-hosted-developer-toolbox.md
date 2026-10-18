@@ -10,7 +10,7 @@
 
 1. **drawDB 已经由用户自行在服务器上成功部署**。视为现有生产/工作服务；不要重装、覆盖、迁移、更新或修改其网络配置；首先只读检查与记录。
 2. 工具必须优先满足：**核心功能可在用户自有服务器上免费长期使用、无强制会员/席位订阅、自部署可控、优先真正开源**。区分“开源许可”“免费社区版”“免费自部署但非 OSI 开源”；付费扩展不是必需品。
-3. 不需要一次性部署十几个工具。按照实际价值和资源占用分批推进；**首批优先 Hoppscotch Community Edition（API 调试）和 Uptime Kuma（可用性监控）**，但具体上线次序可根据当前资源和用户最急需任务调整。单次只上线一个并验收。
+3. 不需要一次性部署十几个工具。按照实际价值和资源占用分批推进；**首批优先 Hoppscotch Community Edition（API 调试）和 Uptime Kuma（可用性监控），但接口权威规格应归于 Git 中的 OpenAPI（详见第 10 节）**，但具体上线次序可根据当前资源和用户最急需任务调整。单次只上线一个并验收。
 4. 设计工具可选：Penpot（UI）、Excalidraw（流程/架构）；数据库辅助可选：CloudBeaver（操作实际数据库）、ChartDB（Schema 可视化）。不是首批必装。
 5. Coolify 是自托管部署管理平台，**不是实施首批工具的先决条件**。现有服务器已有 Docker 服务，切忌为了装 Coolify 擅自替换代理、网络、端口和运行方式；尤其不要自动执行远程安装脚本。
 6. Memos、BookStack、IT Tools、Beszel、Forgejo、Actual Budget 等只作为候选/后续按需启用，不自动部署。重复的工具不要为了“集邮”而装。
@@ -304,3 +304,62 @@ Coolify 自部署版官方承诺无功能付费墙，但官方更推荐在**新�
 ---
 
 **版本备注**：本手册是基于当前讨论确定的产品选择和实施约束；它不暗示已读取服务器配置、已启动容器或已完成任何改造。实际实施前以实时服务器检查和最新官方文档为准。
+
+
+## 10. 新增决策：替代 Apifox 的开源接口管理工作流
+
+> 2026-10-18 补充。**接口管理 ≠ 只用 HTTP 客户端发请求**。产品需要：接口设计、规范文档、Mock、调试、自动化测试、错误码/权限、变更管理，以及 AI 能持续读取/修改的机器可处理规格。
+
+### 10.1 最终选型原则
+
+**以 Git 里的 OpenAPI 3.1 YAML/JSON 为 HTTP 接口唯一权威规格**，而不是以 Apifox、Hoppscotch、YApi 或数据库中的点击配置为唯一事实。
+
+- 如果项目已经从后端类型/路由代码自动生成 OpenAPI，先判断以「后端源码」还是「契约文件」为单一真理源，并保持单向生成、CI 检查、避免双写。
+- **Hoppscotch CE**：API 请求集合、调试、环境变量、脚本测试、文档/Mock 等操作台；不是接口规范的唯一保存处。MIT 开源，自部署社区版免费，高级商业功能另算。
+- **Scalar API Reference**：读取同一份 OpenAPI，输出漂亮的互动接口文档，可静态或应用内自部署，API Reference MIT 开源；其商业托管、注册中心和部分 SDK 服务不要混同为完全免费开源。
+- **Redocly CLI**：对 OpenAPI 做 lint、bundle、规范检查，接入 Git CI。MIT 开源 CLI，无强制账号要求。
+- **Swagger Editor**：可选的开源在线 OpenAPI 编辑器（Apache-2.0）；如使用，最终变更仍要回写 Git 并经过 PR。
+- **Prism**：按需以 OpenAPI 生成 Mock Server / 校验代理，不需要一直公开部署。
+- **Bruno**：本地离线、Git 原生的桌面 API 调试工具，适合个人开发与 CLI 测试，MIT 开源基础功能，但不是多人共享的服务器管理门户。
+- **YApi**：Apache-2.0，可自部署，接口设计/文档/Mock/测试齐备，更像传统 Apifox；然而官方技术栈和部署说明较老，安全与维护风险需先评估，不是默认方案。
+- **Yaade**：MIT，自部署多用户请求管理和 Markdown 文档，功能较轻；不等同完整 API 生命周期治理。
+
+参考仓库： https://github.com/hoppscotch/hoppscotch 、 https://github.com/scalar/scalar 、 https://github.com/Redocly/redocly-cli 、 https://github.com/swagger-api/swagger-editor 、 https://github.com/stoplightio/prism 、 https://github.com/usebruno/bruno 、 https://github.com/YMFE/yapi 、 https://github.com/EsperoTech/yaade 。
+
+**部署边界**：本决定不会自动增加部署任务。仍按原计划优先评估 Hoppscotch CE 和 Uptime Kuma；Scalar、Swagger Editor、Prism、YApi、Yaade 均只作为工具候选，必须先得到用户授权，且遵守不影响 drawDB 与现有服务器的红线。
+
+### 10.2 寻宝新时代的实现方法——不可虚构接口
+
+该项目当前使用 CloudBase 云函数，已有统一的业务 Action 路由，例如 framework.action、framework.view、framework.events，而不是所有动作天然拥有独立 REST URL。
+
+Claude 必须先阅读真实入口、域路由注册、handler 和前端调用代码，然后：
+
+1. 盘点**实际 HTTP 端点和方法**，OpenAPI paths 只描述线上真实存在的 HTTP 接口；不允许把内部 entity.attack 等业务 Action 虚构成 REST 路径。
+2. 对框架 Action 采用**有类型的请求模型**：统一 HTTP action 入口 + 请求中 type 对应的 discriminated union（OpenAPI oneOf/discriminator）。不能适当地表达的复杂语义，建立独立 Action Catalog 文档、Schema 和代码引用。
+3. 按每种 Action 定义：鉴权角色、请求字段与类型、结果、错误码、幂等 requestId、事务与并发冲突、可见性、事件和版本语义，并把真实实现和规范逐项核对。
+4. 与普通只读 REST、草稿/后台管理 Command、内部系统调度器做清晰分类；既不全塞进 Action，也不能让影响比赛结果的操作绕开后端校验。
+5. 不复制生产 Token、微信 openid、真实位置或未公开业务数据到 Git 示例。
+6. 对历史接口先按现有代码导出**现状契约**，对未实现的新方案单独标注 DRAFT，不伪称为已上线接口。
+
+建议实际项目目录（先检查已有 docs/API 结构，避免重复）：
+
+- docs/api/openapi.yaml：现有 HTTP 契约权威文件
+- docs/api/actions/：业务 Action 的 request/response Schema、示例、权限、版本、幂等要求
+- docs/api/errors.md：错误码与冲突处理
+- docs/api/decisions/：重大协议变更/兼容性 ADR
+
+### 10.3 Claude 实施与验收：先契约，后工具部署
+
+**第一轮先分析和设计，不改线上服务器，不做破坏性数据库/后端改造。**
+
+- [ ] 给出「HTTP 路径 → Action type → handler → 前端调用方」真实调用链，以及证据文件路径。
+- [ ] 验证已有 OpenAPI/YAML 的准确性，标出草案与真实接口差异。
+- [ ] 生成或修正 OpenAPI 3.1 契约，补 Action Catalog、错误码、权限、幂等协议、示例。
+- [ ] 用 Redocly CLI（或合适的纯开源 linter）在本地与 CI 做结构/引用校验。
+- [ ] 本地试运行 Scalar 对同一份 OpenAPI 的交互式文档预览；不得擅自公开部署。
+- [ ] 至少验证一个真实只读接口、一个涉及权威状态的 Action：正常、权限错误、重复 requestId / 版本冲突等分支。
+- [ ] 交付 Git diff、接口清单、CI 验证命令与待决定问题。规范不能代替集成测试，Mock 不能代替多用户真实游戏仿真。
+
+**第二轮（被授权后）**：若 Hoppscotch CE 已部署或需要部署，连接同一 OpenAPI 文件，调试环境变量与测试集；若有明确文档门户需求，再以同一 OpenAPI 自部署 Scalar。验收“接口规格变更 → Git PR → CI 检查 → 前后端/Claude 同步 → 可视化文档更新”全链路。
+
+**给 Claude 的执行补充指令**：不要只安装一个 Postman 替代品就宣称完成接口管理；先建立真实接口契约与 Git/CI 流程，Hoppscotch 只是执行工具，Scalar 只是展示工具；不能因为 Apifox 没开源就牺牲它最重要的“统一接口定义”能力。
